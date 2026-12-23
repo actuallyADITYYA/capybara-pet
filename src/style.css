@@ -1,0 +1,47 @@
+/* --S is the pixel scale set by renderer.js */
+html { font-size: max(11px, calc(var(--S, 3) * 4.3px)); }
+html, body {
+  margin: 0; height: 100%; overflow: hidden;
+  background: transparent; user-select: none; -webkit-user-select: none;
+  font-family: "Courier New", ui-monospace, Menlo, Consolas, monospace;
+}
+[hidden] { display: none !important; }
+#stage { position: relative; width: 100vw; height: 100vh; }
+canvas { position: absolute; inset: 0; image-rendering: pixelated; }
+
+/* chunky pixel border built from four offset shadows */
+.px {
+  position: absolute; box-sizing: border-box;
+  background: #fffdf4; color: #3a2a22; font-weight: 700;
+  font-size: 1rem; line-height: 1.25;
+  padding: .45rem .6rem;
+  box-shadow: 0 -.25rem #3a2a22, 0 .25rem #3a2a22, -.25rem 0 #3a2a22, .25rem 0 #3a2a22;
+  pointer-events: none;
+}
+
+#bubble {
+  left: 50%; top: 1.2rem; width: max-content; max-width: calc(100% - 3rem);
+  transform: translate(-50%, 0) scale(0); transform-origin: 50% 100%;
+  z-index: 5; text-align: center;
+  transition: transform .18s steps(4);
+}
+#bubble.show { transform: translate(-50%, 0) scale(1); }
+#bubble::after {   /* tail */
+  content: ""; position: absolute; left: calc(50% - .25rem); bottom: -.75rem;
+  width: .5rem; height: .5rem; background: #3a2a22;
+  box-shadow: 0 -.25rem #fffdf4;
+}
+
+#note {
+  left: .6rem; top: .6rem; max-width: 36%;
+  font-size: .8rem; background: #fff2a8; padding: .3rem .45rem;
+  transform: rotate(-2deg); z-index: 2; word-break: break-word;
+}
+
+#pomo {
+  right: .6rem; bottom: .8rem; z-index: 3;
+  display: flex; align-items: center; gap: .4rem;
+  font-size: .95rem; padding: .3rem .5rem;
+}
+#pomo .dot { width: .7rem; height: .7rem; background: #e5483c; display: inline-block; }
+#pomo.rest .dot { background: #4aa66a; }

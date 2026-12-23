@@ -1,0 +1,138 @@
+# Run by hand (Actions → Device check → Run workflow, pick a branch) to try Capybara Pet on machines we don't own.
+#   dev:       unit tests, the real sound detector, and the real app driven through every
+#              reaction (incl. headphones) with screenshots — fails on any renderer error
+#   installed: builds the installer from this exact commit on that machine, installs it the way a buyer would,
+#              launches it and checks it is still running, with a desktop screenshot
+name: Device check
+
+on:
+  workflow_dispatch:
+    inputs:
+      sound_only:
+        description: Only run the Windows real-sound job
+        type: boolean
+        default: false
+
+jobs:
+  dev:
+    if: ${{ !inputs.sound_only }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025, macos-15-intel, macos-latest]   # Win 10-era + Win 11-era, Intel Mac, Apple Silicon
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node -e "require('uiohook-napi'); console.log('keyboard hook loads on', process.platform, process.arch)"
+      - name: Sound detection (parsers + the real detector on this OS)
+        run: node test/media.test.js --live
+      - name: Drive every reaction
+        run: |
+          npx electron tools/smoke-test.js 2>&1 | tee smoke.log
+          grep -q "NO RENDERER ERRORS" smoke.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots-${{ matrix.os }}
+          path: tools/shots
+
+  # a Windows machine with a (virtual) sound card playing a real sound: the detector must notice it
+  windows-sound:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: LABSN/sound-ci-helpers@v1
+      - name: Turn on Windows audio (off by default on Windows Server)
+        shell: pwsh
+        run: |
+          foreach ($s in 'AudioEndpointBuilder', 'Audiosrv') { Set-Service $s -StartupType Automatic; Start-Service $s }
+          Start-Sleep 5
+          Get-Service AudioEndpointBuilder, Audiosrv | Format-Table -AutoSize
+          Get-CimInstance Win32_SoundDevice | Format-Table Name, Status -AutoSize
+      - name: Detector sees nothing while silent, then a playing sound
+        shell: pwsh
+        run: |
+          node test/media.test.js --live
+          $job = Start-Job { (New-Object Media.SoundPlayer 'C:\Windows\Media\Alarm01.wav').PlayLooping(); Start-Sleep 60 }
+          Start-Sleep 3
+          $env:EXPECT_SOUND = '1'
+          node test/media.test.js --live
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Stop-Job $job
+
+  installed:
+    if: ${{ !inputs.sound_only }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2025, build: --win nsis --x64 }
+          - { os: windows-2022, build: --win nsis --x64 }
+          - { os: macos-15-intel, build: --mac dmg --x64 }
+          - { os: macos-latest, build: --mac dmg --arm64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx electron-builder ${{ matrix.build }} --publish never
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+      - name: Install and launch (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem dist -Filter *.exe | Select-Object -First 1
+          Start-Process -Wait $setup.FullName -ArgumentList '/S'
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs", "$env:ProgramFiles" -Recurse -Filter 'Capybara Pet.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { throw 'installed exe not found' }
+          "installed at $($exe.FullName)"
+          Start-Process $exe.FullName
+          Start-Sleep 20
+          $p = Get-Process 'Capybara Pet' -ErrorAction SilentlyContinue
+          if (-not $p) { throw 'app exited within 20 s' }
+          "running: $($p.Count) processes; windows: " + (($p | Where-Object MainWindowTitle | ForEach-Object MainWindowTitle) -join ', ')
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("$PWD\desktop.png")
+      - name: Install and launch (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          dmg=$(ls dist/*.dmg | head -1)
+          mnt=$(hdiutil attach -nobrowse -readonly "$dmg" | tail -1 | cut -f3)
+          cp -R "$mnt/Capybara Pet.app" /Applications/ && hdiutil detach "$mnt" -quiet
+          xattr -cr "/Applications/Capybara Pet.app"
+          file "/Applications/Capybara Pet.app/Contents/MacOS/Capybara Pet"
+          codesign -d -r- "/Applications/Capybara Pet.app" 2>&1 | grep designated   # a stable "certificate leaf" = typing permission survives updates
+          find "/Applications/Capybara Pet.app/Contents/Resources" -name "uiohook_napi.node" -exec file {} \;
+          open "/Applications/Capybara Pet.app"
+          sleep 20
+          pgrep -fl "Capybara Pet.app/Contents/MacOS" || { echo 'app exited within 20 s'; exit 1; }
+          screencapture -x desktop.png || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.os }}
+          path: desktop.png
+          if-no-files-found: ignore

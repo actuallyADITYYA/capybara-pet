@@ -1,0 +1,7 @@
+{
+  "name": "capybara-pet-relay",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": { "dev": "wrangler dev --var DEV_LICENSES:1 --port 8787", "deploy": "wrangler deploy" },
+  "devDependencies": { "wrangler": "^4" }
+}

@@ -1,0 +1,151 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+  <title>Capybara settings</title>
+  <style>
+    :root {
+      --ink: #3a2a22; --moss: #dfe9d2; --paper: #fffdf4; --yuzu: #f28c28; --onsen: #9ccfd8; --line: #3a2a22;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--moss); color: var(--ink);
+      font: 600 14px/1.4 "Courier New", ui-monospace, Menlo, Consolas, monospace; }
+    main { padding: 22px 22px 40px; max-width: 520px; margin: 0 auto; }
+
+    .hero { display: flex; gap: 18px; align-items: center; margin-bottom: 26px; }
+    .hero canvas { width: 192px; height: 192px; image-rendering: pixelated; flex: none; }
+    .hero h1 { font-size: 22px; margin: 0 0 8px; letter-spacing: -.5px; }
+    .hero p { margin: 0 0 12px; font-weight: 500; }
+
+    section { background: var(--paper); margin: 0 0 22px; padding: 14px 16px 16px;
+      box-shadow: 0 -3px var(--line), 0 3px var(--line), -3px 0 var(--line), 3px 0 var(--line); }
+    h2 { font-size: 15px; margin: 0 0 12px; }
+    .row { display: flex; align-items: center; gap: 10px; margin: 9px 0; }
+    .row > label:first-child, .row > span:first-child { flex: 0 0 150px; }
+    .row.tight > label:first-child { flex-basis: auto; }
+    .hint { font-weight: 500; font-size: 12px; opacity: .75; margin: 4px 0 0; }
+
+    input[type=text], input[type=number], input[type=time], select {
+      font: inherit; color: inherit; background: #fff; border: 2px solid var(--line); padding: 5px 7px; min-width: 0;
+    }
+    input[type=number] { width: 72px; }
+    input[type=text] { flex: 1; }
+    input[type=color] { width: 44px; height: 32px; padding: 0; border: 2px solid var(--line); background: #fff; }
+    input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--yuzu); }
+    :focus-visible { outline: 3px solid var(--yuzu); outline-offset: 1px; }
+
+    button { font: inherit; font-weight: 700; color: var(--ink); background: var(--yuzu); border: 0; padding: 7px 12px; cursor: pointer;
+      box-shadow: 0 -2px var(--line), 0 2px var(--line), -2px 0 var(--line), 2px 0 var(--line); }
+    button:active { transform: translateY(2px); }
+    button.quiet { background: #fff; }
+    button.x { padding: 3px 9px; background: #fff; }
+
+    #msgs { margin: 6px 0; }
+    #msgs .row { margin: 6px 0; }
+    #msgs input[type=time] { width: 112px; }
+
+    pre { background: #2b201b; color: #f3e9d2; padding: 10px; margin: 8px 0; font-size: 11.5px; overflow-x: auto; white-space: pre; }
+    #pomoStatus { font-weight: 700; }
+    .dot { display: inline-block; width: 9px; height: 9px; background: #b9b2a6; margin-right: 6px; flex: none; }
+    .dot.on { background: #3f9a3a; }
+    .friend { border-top: 2px dashed #cfc5b2; padding: 9px 0 4px; }
+    .friend:first-child { border-top: 0; }
+    .friend .who { display: flex; align-items: center; font-weight: 700; margin-bottom: 7px; }
+    .friend .who small { font-weight: 500; opacity: .6; margin-left: 8px; }
+    .acts { display: flex; flex-wrap: wrap; gap: 7px; }
+    .acts button { padding: 5px 9px; font-size: 13px; }
+    .link { background: none; box-shadow: none; padding: 0; text-decoration: underline; font-weight: 500; font-size: 12px; margin-left: auto; }
+    .code { font-size: 20px; letter-spacing: 1px; }
+    #friendsInfo.bad { color: #b3361f; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="hero">
+    <canvas id="preview" width="192" height="192"></canvas>
+    <div>
+      <h1>Your capybara</h1>
+      <p>Pet its head, type near it, or scroll. It notices everything and stays calm about it.</p>
+      <div class="row tight"><label for="name">Your name</label><input type="text" id="name" maxlength="24" placeholder="so it can greet you"></div>
+    </div>
+  </div>
+
+  <section>
+    <h2>Look</h2>
+    <div class="row"><label for="fur">Fur colour</label><input type="color" id="fur"></div>
+    <div class="row"><label for="blush">Cheek colour</label><input type="color" id="blush"></div>
+    <div class="row"><label for="pattern">Markings</label>
+      <select id="pattern">
+        <option value="classic">Classic patches</option><option value="plain">Plain</option>
+        <option value="freckles">Freckles</option>
+      </select></div>
+    <div class="row"><label for="scale">Size</label>
+      <select id="scale"><option value="2">Small</option><option value="3">Medium</option><option value="4">Large</option></select></div>
+  </section>
+
+  <section>
+    <h2>Behaviour</h2>
+    <div class="row"><label for="sound">Squeaks and chirps</label><input type="checkbox" id="sound"></div>
+    <div class="row"><label for="peek">Peek mode</label><input type="checkbox" id="peek"></div>
+    <p class="hint">Peek mode tucks the capybara below the screen edge so it stays out of videos. It pops up for reminders.</p>
+    <div class="row"><label for="login">Start at login</label><input type="checkbox" id="login"></div>
+  </section>
+
+  <section>
+    <h2>Reminders</h2>
+    <div class="row"><label for="stretch">Stretch break every</label><input type="number" id="stretch" min="0" max="600"><span>min</span></div>
+    <div class="row"><label for="water">Drink water every</label><input type="number" id="water" min="0" max="600"><span>min</span></div>
+    <p class="hint">Set 0 to turn one off.</p>
+    <h2 style="margin-top:18px">Messages at a set time</h2>
+    <div id="msgs"></div>
+    <button class="quiet" id="addMsg">Add a message</button>
+    <h2 style="margin-top:18px">Pinned note</h2>
+    <div class="row"><input type="text" id="fixed" maxlength="80" placeholder="Stays above the capybara"></div>
+  </section>
+
+  <section>
+    <h2>Pomodoro</h2>
+    <div class="row"><label for="focus">Focus</label><input type="number" id="focus" min="1" max="180"><span>min</span></div>
+    <div class="row"><label for="rest">Break</label><input type="number" id="rest" min="1" max="60"><span>min</span></div>
+    <div class="row"><button id="pomoBtn">Start</button><span id="pomoStatus"></span></div>
+  </section>
+
+  <section>
+    <h2>AI coding agents</h2>
+    <div class="row"><label for="agent">React to agent activity</label><input type="checkbox" id="agent"></div>
+    <p class="hint">The capybara thinks while your agent works and hops when it finishes. Agents tell it by calling a local address that never leaves your computer. For Claude Code, right-click the capybara (or use the tray menu) and choose <b>Connect Claude Code</b>, or add this to <b>~/.claude/settings.json</b> yourself:</p>
+    <pre id="snippet"></pre>
+    <button class="quiet" id="copy">Copy snippet</button>
+    <p class="hint">Other agents: call <b>/event/thinking</b>, <b>/event/done</b> or <b>/event/idle</b> from any hook or script.</p>
+  </section>
+  <section>
+    <h2>Island</h2>
+    <div class="row"><label for="islandOn">Show the island</label><input type="checkbox" id="islandOn"></div>
+    <div class="row"><label for="islandDisplay">Screen</label>
+      <select id="islandDisplay"><option value="auto">The one with a notch, or the main screen</option><option value="mouse">Wherever the pointer is</option></select></div>
+    <div class="row"><label for="approvals">Approve agent requests in the island</label><input type="checkbox" id="approvals"></div>
+    <p class="hint">The island sits in the notch (or at the top of the screen) and shows your AI agents and friends. Hover it to open. When Claude Code asks for permission it drops down with Allow and Deny; anything you don't answer in 2 minutes goes back to the terminal.</p>
+  </section>
+  <section id="friendsBox">
+    <h2>Friends <small style="font-weight:500;opacity:.6">beta</small></h2>
+    <div id="friendsOff">
+      <p class="hint" style="margin:0 0 10px">Connect with friends who also have Capybara Pet. Their capybara can wave at yours, poke him, throw a snack or leave a short message. Friends are mutual: nobody can reach you unless you both say yes. Turning this on sends your name and a friend code to the Capybara Pet friends server; you can turn it off any time.</p>
+      <button id="friendsOn">Turn on friends</button>
+    </div>
+    <div id="friendsMain" hidden>
+      <div class="row"><span>Your friend code</span><b class="code" id="myCode">…</b><button class="quiet" id="copyCode">Copy</button></div>
+      <p class="hint" id="friendsStatus"></p>
+      <div class="row"><input type="text" id="addCode" maxlength="12" placeholder="Friend's code, e.g. CAPY-7Q4K2M" spellcheck="false"><button id="addBtn">Add</button></div>
+      <p class="hint" id="friendsInfo" role="status" aria-live="polite"></p>
+      <div id="reqs"></div>
+      <div id="flist"></div>
+      <p class="hint" id="noFriends">No friends yet. Share your code, or paste theirs above.</p>
+      <div class="row" style="margin-top:14px"><button class="quiet" id="friendsOffBtn">Turn off friends</button></div>
+    </div>
+  </section>
+</main>
+<script src="sprite.js"></script>
+<script src="settings.js"></script>
+</body>
+</html>

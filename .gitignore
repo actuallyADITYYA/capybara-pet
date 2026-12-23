@@ -1,0 +1,6 @@
+node_modules/
+dist/
+tools/shots/
+preview.png
+.DS_Store
+tools/recordings/

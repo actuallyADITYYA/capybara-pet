@@ -1,0 +1,97 @@
+{
+  "name": "capybara-pet",
+  "version": "2.1.0",
+  "description": "A pixel capybara that lives on your desktop",
+  "main": "main.js",
+  "author": "actuallyADITYYA",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder",
+    "preview": "node tools/preview.js",
+    "release": "bash tools/release.sh",
+    "test": "bash test/all.sh"
+  },
+  "dependencies": {
+    "uiohook-napi": "^1.5.5"
+  },
+  "devDependencies": {
+    "electron": "^44.5.1",
+    "electron-builder": "^26.15.3"
+  },
+  "build": {
+    "appId": "com.example.capybarapet",
+    "productName": "Capybara Pet",
+    "files": [
+      "**/*",
+      "!tools/**",
+      "!preview.png",
+      "!README.md",
+      "!CONTRIBUTING.md",
+      "!docs/**",
+      "!test/**",
+      "!relay/**"
+    ],
+    "protocols": [
+      {
+        "name": "Capybara Pet friend invite",
+        "schemes": [
+          "capybara-pet"
+        ]
+      }
+    ],
+    "asarUnpack": [
+      "**/node_modules/uiohook-napi/**/*",
+      "assets/dictation/**/*",
+      "assets/nowplaying/**/*"
+    ],
+    "mac": {
+      "category": "public.app-category.entertainment",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png",
+      "extendInfo": {
+        "LSUIElement": true
+      },
+      "identity": "-",
+      "hardenedRuntime": false
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png"
+    },
+    "artifactName": "CapybaraPet-${os}-${arch}.${ext}",
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true,
+      "enableCookieEncryption": true
+    },
+    "afterSign": "tools/sign-mac.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/actuallyADITYYA/capybara-pet.git"
+  },
+  "homepage": "https://capybarapet.app"
+}

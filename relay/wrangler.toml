@@ -1,0 +1,16 @@
+# Capybara Pet friends relay: friend codes, requests, presence and message delivery.
+name = "capybara-pet-relay"
+main = "src/index.js"
+compatibility_date = "2026-09-01"
+
+[[durable_objects.bindings]]
+name = "HUB"
+class_name = "Hub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Hub"]
+
+[vars]
+LS_STORE_ID = "490715"
+LS_PRODUCT_ID = "1420419"

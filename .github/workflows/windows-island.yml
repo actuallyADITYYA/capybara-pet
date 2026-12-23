@@ -1,0 +1,101 @@
+# Run by hand (Actions → Windows island → Run workflow, pick a branch): the island on real Windows 10 and 11 screens.
+# test/windows-check.js captures every pane and the real desktop; the pictures go onto the "ci-windows" release of
+# this repo (release files don't count against the Actions storage quota), one zip per Windows version.
+# With a friend code and a relay, it chats with a Mac instead (test/friends-remote.js): run the Mac side first, it
+# prints the code to give here.
+name: Windows island
+
+on:
+  workflow_dispatch:
+    inputs:
+      friend_code:
+        description: 'Chat test: the friend code the Mac side printed (empty: the island pictures)'
+        required: false
+      relay:
+        description: 'Chat test: the relay both sides use'
+        required: false
+      first_run:
+        description: 'Record a fresh first launch and a desktop animation instead (screenshots)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  look:
+    if: ${{ !inputs.friend_code && !inputs.first_run }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]   # Windows 10-era and Windows 11-era
+        scale: ['1', '1.5']                # display scaling: 100 % and 150 % (most laptops)
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: The island on this screen
+        shell: bash
+        env:
+          SCALE: ${{ matrix.scale }}
+        run: npx electron test/windows-check.js shots 2>&1 | tee check.log | grep -E "^(PASS|FAIL|platform|moment)"
+      - name: Upload the pictures
+        if: always()
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Copy-Item check.log shots/ -ErrorAction SilentlyContinue
+          Compress-Archive -Path shots/* -DestinationPath "windows-${{ matrix.os }}-x${{ matrix.scale }}.zip" -Force
+          gh release view ci-windows --repo ${{ github.repository }} *> $null
+          if ($LASTEXITCODE -ne 0) { gh release create ci-windows --repo ${{ github.repository }} --title "Windows island checks" --notes "Pictures from the Windows island workflow (not a release)." --prerelease }
+          gh release upload ci-windows "windows-${{ matrix.os }}-x${{ matrix.scale }}.zip" --repo ${{ github.repository }} --clobber
+
+  chat:
+    if: ${{ inputs.friend_code }}
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Chat with the Mac
+        shell: bash
+        env:
+          CAPY_RELAY: ${{ inputs.relay }}
+        run: npx electron test/friends-remote.js win "${{ inputs.friend_code }}" 2>&1 | tee chat.log | grep -E "^\[win"; grep -q "PASS win" chat.log
+
+  first-run:
+    if: ${{ inputs.first_run }}
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: A fresh first launch, and a friends animation on the desktop
+        shell: bash
+        run: |
+          node test/nowplaying-win.js || true
+          npx electron test/first-run-watch.js firstrun/act-100 2>&1 | grep -E "^(PASS|FAIL)"
+          SCALE=1.5 npx electron test/first-run-watch.js firstrun/act-150 2>&1 | grep -E "^(PASS|FAIL)"
+          npx electron test/windows-check.js shots 2>&1 | grep -E "^(PASS|FAIL|moment)" || true
+      - name: Upload the pictures
+        if: always()
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Compress-Archive -Path firstrun, shots -DestinationPath "first-run-windows.zip" -Force
+          gh release upload ci-windows "first-run-windows.zip" --repo ${{ github.repository }} --clobber

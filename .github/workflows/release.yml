@@ -1,0 +1,54 @@
+# Push a tag like v1.0.0 → tests and builds on a Mac and on Windows, and attaches the Windows .exe to that version's
+# GitHub Release (create it first: tools/release.sh does). The Mac installers people download are built on the
+# maintainer's Mac instead, because the signing identity never leaves it.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Build and check only (nothing is uploaded)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false   # one system's failure doesn't hide the other's
+      matrix:
+        os: [macos-15-intel, windows-latest]   # Intel Macs build both Mac installers (Apple Silicon and Intel); GitHub often runs short of Apple Silicon machines
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Test what ships
+        timeout-minutes: 60
+        shell: bash
+        run: |
+          [ "$RUNNER_OS" = macOS ] && npm ci --prefix relay   # for the two-app friends check
+          bash tools/release-check.sh
+      - run: npx electron-builder --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+      - name: The installer itself starts the app (and, on Windows, updates over it)
+        timeout-minutes: 10
+        shell: bash
+        run: bash tools/package-check.sh
+      # straight onto this version's release in this repo (release files don't count against the Actions storage quota)
+      - id: ver
+        shell: bash
+        run: echo "tag=v$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: softprops/action-gh-release@v2
+        if: ${{ !inputs.dry_run && runner.os == 'Windows' }}
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          files: dist/*.exe
