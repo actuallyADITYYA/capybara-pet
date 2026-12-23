@@ -11,7 +11,7 @@ fs.mkdirSync(process.env.CAPY_USER_DATA);
 const sf = path.join(process.env.CAPY_USER_DATA, 'settings.json');
 fs.writeFileSync(sf, JSON.stringify({ firstRun: false, islandAway: 0, islandAutoClose: 0, name: 'Ada', lives: 'desktop', sound: false, friendsEnabled: false, scale: 3, peek: true }));   // peek: he moves before each one (a finished move used to block every animation after it)
 require('../main.js');
-const M = require('../core.js').load('src/moments.js');
+const M = require('../src/moments.js');
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(fn, what, ms = 8000) {
